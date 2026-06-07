@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JDVIRTUAL - Parque Eólico com Setpoint Ajustável</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Roboto,Arial,sans-serif}
+body{
+  min-height:100vh;
+  background:linear-gradient(135deg,#06111f,#0b2740,#063b4f,#07111f);
+  background-size:400% 400%;
+  animation:bg 12s ease infinite;
+  color:#eaf7ff;
+  overflow-x:hidden;
+}
+@keyframes bg{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+header{
+  padding:18px;text-align:center;background:rgba(0,0,0,.35);
+  border-bottom:1px solid rgba(0,255,255,.25);box-shadow:0 0 25px rgba(0,255,255,.15);
+}
+header h1{font-size:24px;color:#66f4ff;text-shadow:0 0 12px #00eaff}
+header p{font-size:13px;color:#b9eaff;margin-top:6px}
+
+.activation-bar{
+  margin:0 16px;padding:10px 16px;
+  background:rgba(0,12,25,.75);border:1px solid rgba(0,255,255,.25);
+  border-radius:0 0 14px 14px;box-shadow:0 0 25px rgba(0,255,255,.15);
+  animation:activateGlow 0.5s ease-in-out;
+}
+@keyframes activateGlow{
+  0%{box-shadow:0 0 5px rgba(0,255,255,.15)}
+  50%{box-shadow:0 0 40px rgba(0,255,136,.6)}
+  100%{box-shadow:0 0 25px rgba(0,255,255,.15)}
+}
+.activation-header{
+  display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;
+}
+.activation-title{color:#00f7ff;font-size:14px;font-weight:700}
+.activation-value{color:#00ff88;font-size:20px;font-weight:800}
+.activation-progress{
+  height:8px;background:#06111f;border-radius:5px;
+  overflow:hidden;border:1px solid #163345;
+}
+.activation-fill{
+  height:100%;width:0;
+  background:linear-gradient(90deg,#00ff88,#00eaff,#ffd84d);
+  transition:width 0.1s linear;border-radius:5px;
+}
+.activation-phase{
+  text-align:center;margin-top:4px;font-size:12px;font-weight:700;color:#00ff88;
+}
+
+.tab-nav{display:flex;gap:2px;margin:8px 16px 0;flex-wrap:wrap}
+.tab-btn{
+  flex:1;min-width:100px;padding:12px 16px;border:none;
+  background:rgba(0,12,25,.75);color:#81f7ff;cursor:pointer;
+  font-weight:700;font-size:12px;border-radius:12px 12px 0 0;
+  border:1px solid rgba(0,255,255,.15);border-bottom:none;transition:all 0.3s;
+}
+.tab-btn.active{
+  background:rgba(0,200,255,.15);color:#00f7ff;
+  box-shadow:0 -4px 15px rgba(0,255,255,.2);border-color:rgba(0,255,255,.4);
+}
+.tab-content{display:none;margin:0 16px 16px;padding:16px;background:rgba(0,12,25,.75);border:1px solid rgba(0,255,255,.25);border-radius:0 0 14px 14px;box-shadow:0 0 25px rgba(0,255,255,.15)}
+.tab-content.active{display:block}
+.main{display:grid;grid-template-columns:1.7fr .9fr;gap:16px;padding:16px}
+@media(max-width:900px){.main{grid-template-columns:1fr}}
+.scene{
+  position:relative;min-height:620px;border-radius:22px;overflow:hidden;
+  background:linear-gradient(#85d9ff 0%,#bcecff 35%,#1e7b56 36%,#0b3d2c 100%);
+  box-shadow:inset 0 0 80px rgba(0,0,0,.25),0 0 25px rgba(0,255,255,.2);perspective:900px;
+}
+.sun{position:absolute;top:45px;right:80px;width:85px;height:85px;border-radius:50%;background:radial-gradient(circle,#fff6a0,#ffd54d,#ff9f1a);box-shadow:0 0 50px #ffd54d}
+.cloud{position:absolute;background:#fff;border-radius:50px;opacity:.85;animation:cloud 28s linear infinite}
+.cloud:before,.cloud:after{content:"";position:absolute;background:#fff;border-radius:50%}
+.cloud:before{width:55px;height:55px;left:25px;top:-22px}
+.cloud:after{width:75px;height:75px;left:80px;top:-36px}
+.c1{width:170px;height:45px;top:75px;left:-180px}
+.c2{width:210px;height:50px;top:155px;left:-260px;animation-duration:38s}
+@keyframes cloud{to{transform:translateX(130vw)}}
+.wind-lines{position:absolute;inset:0;pointer-events:none}
+.wind-lines span{position:absolute;width:90px;height:2px;background:rgba(255,255,255,.65);border-radius:4px;animation:wind 2.2s linear infinite}
+@keyframes wind{from{transform:translateX(-100px);opacity:0}20%{opacity:1}to{transform:translateX(105vw);opacity:0}}
+.farm{position:absolute;bottom:105px;left:5%;right:5%;height:390px;transform:rotateX(10deg);transform-style:preserve-3d}
+.turbine{position:absolute;bottom:0;width:220px;height:390px;transform-style:preserve-3d}
+.t1{left:4%;transform:scale(.92) translateZ(-40px)}
+.t2{left:38%;transform:scale(1.08) translateZ(20px)}
+.t3{right:3%;transform:scale(.92) translateZ(-40px)}
+.tower{position:absolute;left:103px;bottom:0;width:18px;height:245px;background:linear-gradient(90deg,#cfd8dc,#fff,#9ea7aa);clip-path:polygon(35% 0,65% 0,100% 100%,0 100%);box-shadow:8px 0 15px rgba(0,0,0,.25)}
+.nacelle{position:absolute;left:88px;bottom:238px;width:78px;height:34px;background:linear-gradient(90deg,#e6eef2,#ffffff,#b7c4ca);border-radius:18px 8px 8px 18px;box-shadow:0 6px 10px rgba(0,0,0,.25)}
+.hub{position:absolute;left:81px;bottom:229px;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle,#fff,#c5d4da,#8fa3aa);z-index:5;box-shadow:0 0 15px rgba(255,255,255,.6)}
+.blades{position:absolute;left:105px;bottom:255px;width:0;height:0;z-index:4;animation:spin linear infinite;animation-duration:3s;transform-origin:center}
+.blade{position:absolute;left:-7px;top:-98px;width:14px;height:105px;background:linear-gradient(#fff,#dce8ed);border-radius:80% 80% 20% 20%;transform-origin:50% 98px;box-shadow:0 0 10px rgba(255,255,255,.25);transition:all 0.8s ease}
+.b2{transform:rotate(120deg)}.b3{transform:rotate(240deg)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.label{position:absolute;left:46px;bottom:-40px;width:135px;text-align:center;background:rgba(0,20,40,.72);border:1px solid rgba(0,255,255,.35);border-radius:10px;padding:7px;font-size:12px}
+.cable{position:absolute;bottom:86px;height:5px;background:#0d1a28;border-top:1px solid #00eaff;box-shadow:0 0 10px #00eaff}
+.cable1{left:13%;width:74%}
+.substation{position:absolute;right:40px;bottom:37px;width:180px;height:105px;background:rgba(7,15,28,.9);border:1px solid #00eaff;border-radius:12px;box-shadow:0 0 18px rgba(0,234,255,.45);padding:10px;text-align:center;font-size:12px}
+.substation .bolt{font-size:34px;color:#ffd84d;text-shadow:0 0 18px #ffd84d}
+.grid-line{position:absolute;left:20px;right:220px;bottom:55px;height:3px;background:repeating-linear-gradient(90deg,#ffd84d 0 22px,#111 22px 30px);box-shadow:0 0 15px #ffd84d}
+.panel{background:rgba(0,12,25,.72);border:1px solid rgba(0,255,255,.25);border-radius:18px;padding:14px;box-shadow:0 0 25px rgba(0,255,255,.15);max-height:780px;overflow-y:auto}
+.clock{text-align:center;font-size:28px;font-weight:700;color:#00f7ff;padding:10px;border-radius:12px;background:#020b13;border:1px solid #00eaff;text-shadow:0 0 14px #00eaff;margin-bottom:10px}
+.status{padding:8px;border-radius:10px;background:rgba(0,0,0,.35);margin-bottom:10px;border-left:5px solid #00ff88;font-weight:700;font-size:12px}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+button{border:none;border-radius:10px;padding:10px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(135deg,#0066ff,#00c8ff);box-shadow:0 0 12px rgba(0,200,255,.35);font-size:11px;transition:all 0.3s}
+button:hover{filter:brightness(1.15);transform:translateY(-2px)}
+button:disabled{opacity:0.5;cursor:not-allowed;filter:grayscale(50%)}
+.manual{background:linear-gradient(135deg,#7b2cff,#c400ff)}
+.reset{background:linear-gradient(135deg,#ff3b3b,#ff9d00);grid-column:span 2}
+.stop{background:linear-gradient(135deg,#9b0000,#ff2b2b)}
+.slider{margin:10px 0}
+.slider label{display:flex;justify-content:space-between;margin-bottom:4px;font-size:12px}
+input[type=range]{width:100%}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.card{background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.12);padding:10px;border-radius:12px;min-height:65px}
+.card b{color:#81f7ff;font-size:12px}
+.value{font-size:18px;font-weight:800;color:#fff;margin-top:4px}
+.alarm{margin-top:10px;padding:8px;border-radius:10px;background:rgba(0,0,0,.35);border-left:5px solid #00ff88;min-height:40px;font-weight:700;font-size:12px}
+.alarm.fault{border-left-color:#ff3b3b;color:#ffd0d0}
+
+.stability-indicator{padding:8px;border-radius:8px;text-align:center;font-weight:700;font-size:11px;margin-top:6px}
+.stability-stable{background:rgba(0,255,136,.15);border:1px solid #00ff88;color:#00ff88}
+.stability-adjusting{background:rgba(255,216,77,.15);border:1px solid #ffd84d;color:#ffd84d}
+.stability-waiting{background:rgba(255,150,0,.15);border:1px solid #ff9d00;color:#ff9d00;animation:pulse 1.5s infinite}
+.stability-critical{background:rgba(255,59,59,.15);border:1px solid #ff3b3b;color:#ff3b3b}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}}
+
+.timer-indicator{
+  margin:10px 0;padding:10px;border-radius:10px;
+  background:rgba(0,0,0,.4);border:1px solid rgba(255,216,77,.4);
+  text-align:center;display:none;
+}
+.timer-indicator.active{display:block}
+.timer-bar{height:8px;background:#06111f;border-radius:5px;overflow:hidden;margin-top:6px;border:1px solid #163345}
+.timer-fill{height:100%;width:100%;background:linear-gradient(90deg,#ffd84d,#ff9d00);transition:width 0.1s linear;border-radius:5px}
+.timer-text{font-size:13px;color:#ffd84d;font-weight:700}
+.timer-countdown{font-size:20px;color:#fff;font-weight:800}
+
+.pid-panel{background:rgba(0,200,255,.08);border:1px solid rgba(0,255,255,.3);border-radius:12px;padding:10px;margin:12px 0}
+.pid-panel h4{color:#00eaff;margin-bottom:8px;font-size:13px}
+.pid-params{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px}
+.pid-param{text-align:center;background:rgba(0,0,0,.3);padding:6px;border-radius:8px}
+.pid-param label{display:block;font-size:10px;color:#81f7ff;margin-bottom:3px}
+.pid-param input{width:70px;background:rgba(0,0,0,.5);border:1px solid #00eaff;color:#fff;padding:4px;border-radius:5px;text-align:center;font-size:13px}
+.pid-status{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11px}
+.pid-indicator{background:rgba(0,0,0,.3);padding:6px;border-radius:6px;text-align:center}
+.pid-indicator span{display:block;font-size:16px;font-weight:700;color:#00ff88;margin-top:3px}
+.pid-active{background:rgba(0,255,136,.15);border:1px solid #00ff88}
+
+/* SETPOINT CONTROLS */
+.setpoint-controls{
+  display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0;
+}
+.setpoint-btn{
+  padding:10px;font-size:11px;border-radius:8px;cursor:pointer;
+  border:none;font-weight:700;transition:all 0.3s;
+}
+.setpoint-btn:hover{filter:brightness(1.2);transform:translateY(-2px)}
+.setpoint-btn.increase{background:linear-gradient(135deg,#00aa44,#00ff88);color:#000}
+.setpoint-btn.decrease{background:linear-gradient(135deg,#cc4400,#ff8844);color:#fff}
+.setpoint-value-display{
+  grid-column:span 2;text-align:center;
+  background:rgba(0,0,0,.4);padding:10px;border-radius:8px;
+  border:1px solid rgba(0,255,255,.3);
+}
+.setpoint-value-display .label{font-size:11px;color:#81f7ff}
+.setpoint-value-display .value{
+  font-size:24px;font-weight:800;color:#00ff88;
+  text-shadow:0 0 10px #00ff88;
+}
+.setpoint-slider-container{
+  grid-column:span 2;margin-top:4px;
+}
+.setpoint-slider-container input[type=range]{
+  width:100%;height:8px;
+  -webkit-appearance:none;appearance:none;
+  background:linear-gradient(90deg,#00ff88,#ffd84d,#ff3b3b);
+  border-radius:5px;outline:none;
+}
+.setpoint-slider-container input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;
+  width:22px;height:22px;border-radius:50%;
+  background:#fff;cursor:pointer;
+  box-shadow:0 0 15px #00ff88;border:2px solid #00ff88;
+}
+.setpoint-presets{
+  grid-column:span 2;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:4px;
+}
+.setpoint-preset-btn{
+  padding:6px;font-size:9px;border-radius:6px;cursor:pointer;
+  border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.4);
+  color:#81f7ff;font-weight:700;transition:all 0.3s;
+}
+.setpoint-preset-btn:hover{background:rgba(0,255,255,.15);color:#fff}
+.setpoint-preset-btn.active{background:rgba(0,255,136,.2);border-color:#00ff88;color:#00ff88}
+
+.preset-buttons{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:6px;margin:8px 0}
+.preset-btn{padding:8px;font-size:10px;border-radius:8px}
+.preset-btn.optimal{background:linear-gradient(135deg,#00aa44,#00ff88);color:#000}
+.preset-btn.standard{background:linear-gradient(135deg,#0066cc,#00ccff)}
+.preset-btn.conservative{background:linear-gradient(135deg,#cc8800,#ffd84d);color:#000}
+.preset-btn.aggressive{background:linear-gradient(135deg,#cc0044,#ff4488)}
+.feedback-panel{background:rgba(255,200,0,.08);border:1px solid rgba(255,216,77,.4);border-radius:10px;padding:8px;margin:10px 0;font-size:11px}
+.feedback-panel h4{color:#ffd84d;margin-bottom:6px}
+.feedback-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.feedback-item{background:rgba(0,0,0,.3);padding:5px;border-radius:5px;text-align:center}
+.feedback-item span{display:block;font-size:14px;font-weight:700;color:#ffd84d}
+.scada{margin:0 16px 16px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:900px){.scada{grid-template-columns:1fr}}
+.turbine-card{background:rgba(0,12,25,.75);border:1px solid rgba(0,255,255,.25);border-radius:14px;padding:10px}
+.bar{height:10px;background:#06111f;border-radius:10px;overflow:hidden;margin:5px 0 8px;border:1px solid #163345}
+.fill{height:100%;width:0;background:linear-gradient(90deg,#00ff88,#00eaff,#ffd84d);transition:0.8s ease}
+.led{display:inline-block;width:10px;height:10px;border-radius:50%;background:#00ff88;box-shadow:0 0 10px #00ff88;margin-right:5px}
+.led.off{background:#ff3b3b;box-shadow:0 0 10px #ff3b3b}
+.led.waiting{background:#ffd84d;box-shadow:0 0 10px #ffd84d;animation:pulse 1s infinite}
+.pitch-indicator{display:inline-block;padding:2px 5px;border-radius:4px;background:rgba(0,0,0,.3);font-size:10px;margin-left:4px}
+.pitch-normal{color:#00ff88}
+.pitch-adjusting{color:#ffd84d;animation:pulse 0.5s infinite}
+.pitch-feathered{color:#ff3b3b}
+.pitch-waiting{color:#ff9d00;animation:pulse 1.5s infinite}
+
+.charts-container{margin:0 16px 16px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:900px){.charts-container{grid-template-columns:1fr}}
+.chart-panel{
+  background:rgba(0,12,25,.75);border:1px solid rgba(0,255,255,.25);
+  border-radius:14px;padding:14px;box-shadow:0 0 25px rgba(0,255,255,.15);
+  position:relative;overflow:hidden;
+}
+.chart-panel h3{color:#00f7ff;margin-bottom:10px;font-size:14px;text-shadow:0 0 8px #00eaff}
+
+.chart-activation-overlay{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  background:rgba(0,12,25,.92);z-index:10;border-radius:14px;
+  flex-direction:column;gap:10px;
+  animation:overlayPulse 0.8s ease-in-out;
+}
+@keyframes overlayPulse{
+  0%{background:rgba(0,12,25,.95)}
+  50%{background:rgba(0,40,25,.9)}
+  100%{background:rgba(0,12,25,.92)}
+}
+.chart-activation-overlay.fading{
+  animation:fadeOut 0.5s ease-out forwards;
+}
+@keyframes fadeOut{
+  to{opacity:0;transform:scale(1.05)}
+}
+.chart-activation-icon{font-size:40px;animation:pulse 0.6s infinite}
+.chart-activation-title{color:#00f7ff;font-size:14px;font-weight:700;text-align:center}
+.chart-activation-timer{color:#00ff88;font-size:32px;font-weight:800}
+.chart-activation-subtitle{color:#81f7ff;font-size:11px;text-align:center}
+.chart-activation-progress{
+  width:70%;height:5px;background:#06111f;border-radius:5px;
+  overflow:hidden;border:1px solid #163345;
+}
+.chart-activation-fill{
+  height:100%;width:0;
+  background:linear-gradient(90deg,#00ff88,#00eaff);
+  transition:width 0.1s linear;border-radius:5px;
+}
+.chart-countdown-dots{display:flex;gap:8px}
+.chart-dot{width:10px;height:10px;border-radius:50%;background:#163345;transition:all 0.3s}
+.chart-dot.active{background:#00ff88;box-shadow:0 0 10px #00ff88}
+.chart-dot.done{background:#00eaff;box-shadow:0 0 6px #00eaff}
+
+canvas{
+  width:100%;height:280px;background:rgba(0,0,0,.3);
+  border-radius:8px;border:1px solid rgba(0,255,255,.15);
+  opacity:1;transition:opacity 0.5s ease;
+}
+
+.alarm-summary{max-height:350px;overflow-y:auto}
+.alarm-summary h3{color:#00f7ff;margin-bottom:10px;font-size:14px}
+.alarm-table{width:100%;border-collapse:collapse;font-size:11px}
+.alarm-table th{background:rgba(0,200,255,.15);padding:8px;text-align:left;border-bottom:2px solid #00eaff;color:#81f7ff}
+.alarm-table td{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.08)}
+.alarm-row-normal{background:rgba(0,255,136,.05)}
+.alarm-row-warning{background:rgba(255,200,0,.08);color:#ffd84d}
+.alarm-row-critical{background:rgba(255,59,59,.1);color:#ff9090}
+.alarm-badge{display:inline-block;padding:2px 6px;border-radius:5px;font-size:9px;font-weight:700}
+.badge-normal{background:#00ff88;color:#000}
+.badge-warning{background:#ffd84d;color:#000}
+.badge-critical{background:#ff3b3b;color:#fff}
+
+.footer{text-align:center;padding:10px;color:#aeefff;font-size:11px}
+.wind-limit-bar{height:6px;background:linear-gradient(90deg,#ff3b3b 0%,#ff3b3b 16%,#ffd84d 16%,#ffd84d 20%,#00ff88 20%,#00ff88 48%,#ffd84d 48%,#ffd84d 52%,#ff3b3b 52%,#ff3b3b 100%);border-radius:5px;margin:5px 0}
+.wind-marker{width:4px;height:14px;background:#fff;position:relative;border-radius:2px;box-shadow:0 0 8px #fff;transition:left 0.8s ease}
+</style>
+</head>
+<body>
+<header>
+  <h1>JDVIRTUAL SISPROC – Setpoint de Potência Ajustável</h1>
+  <p>Controle PID com setpoint configurável • Gráficos em 3 segundos • Ajustes de simulação em tempo real</p>
+</header>
+
+<div class="activation-bar">
+  <div class="activation-header">
+    <span class="activation-title">⚡ ATIVAÇÃO DOS GRÁFICOS</span>
+    <span class="activation-value" id="activationValue">3.0s</span>
+  </div>
+  <div class="activation-progress"><div class="activation-fill" id="activationFill"></div></div>
+  <div class="activation-phase" id="activationPhase">🟢 INICIANDO... Gráficos prontos em 3 segundos</div>
+</div>
+
+<div class="tab-nav">
+  <button class="tab-btn active" onclick="switchTab('main')">🎮 SIMULAÇÃO</button>
+  <button class="tab-btn" onclick="switchTab('tuning')">📊 TABELA DE SINTONIA</button>
+</div>
+
+<div class="tab-content active" id="main-tab">
+<div class="main">
+  <section class="scene">
+    <div class="sun"></div>
+    <div class="cloud c1"></div>
+    <div class="cloud c2"></div>
+    <div class="wind-lines" id="windLines"></div>
+    <div class="farm">
+      <div class="turbine t1">
+        <div class="tower"></div><div class="nacelle"></div>
+        <div class="blades" id="blade1"><div class="blade b1"></div><div class="blade b2"></div><div class="blade b3"></div></div>
+        <div class="hub"></div><div class="label">WTG-01<br><span id="w1state">OPERANDO</span></div>
+      </div>
+      <div class="turbine t2">
+        <div class="tower"></div><div class="nacelle"></div>
+        <div class="blades" id="blade2"><div class="blade b1"></div><div class="blade b2"></div><div class="blade b3"></div></div>
+        <div class="hub"></div><div class="label">WTG-02<br><span id="w2state">OPERANDO</span></div>
+      </div>
+      <div class="turbine t3">
+        <div class="tower"></div><div class="nacelle"></div>
+        <div class="blades" id="blade3"><div class="blade b1"></div><div class="blade b2"></div><div class="blade b3"></div></div>
+        <div class="hub"></div><div class="label">WTG-03<br><span id="w3state">OPERANDO</span></div>
+      </div>
+    </div>
+    <div class="cable cable1"></div>
+    <div class="grid-line"></div>
+    <div class="substation">
+      <div class="bolt">⚡</div>
+      <b>SUBESTAÇÃO</b><br>34,5 kV → 138 kV<br>SIN
+    </div>
+  </section>
+
+  <aside class="panel">
+    <div class="clock" id="clock">00:00:00</div>
+    <div class="status" id="status">MODO AUTOMÁTICO – Setpoint ajustável</div>
+
+    <div class="stability-indicator stability-stable" id="stabilityIndicator">✅ SISTEMA ESTÁVEL</div>
+
+    <div class="timer-indicator" id="timerIndicator">
+      <div class="timer-text">⏱️ AGUARDANDO ESTABILIZAÇÃO</div>
+      <div class="timer-countdown" id="timerCountdown">15.0s</div>
+      <div class="timer-bar"><div class="timer-fill" id="timerFill"></div></div>
+    </div>
+
+    <div class="controls">
+      <button onclick="setAuto()" id="btnAuto">AUTOMÁTICO</button>
+      <button class="manual" onclick="setManual()" id="btnManual">MANUAL</button>
+      <button class="stop" onclick="tripFault()" id="btnFault">SIMULAR FALHA</button>
+      <button onclick="clearFault()" id="btnClear">CORRIGIR FALHA</button>
+      <button onclick="togglePID()" id="pidBtn">PID ATIVO</button>
+      <button class="reset" onclick="resetApp()" id="btnReset">RESET GERAL</button>
+    </div>
+
+    <!-- PAINEL DE SETPOINT AJUSTÁVEL -->
+    <div class="pid-panel">
+      <h4>🎯 SETPOINT DE POTÊNCIA (MW)</h4>
+      
+      <!-- Display do valor atual -->
+      <div class="setpoint-value-display">
+        <div class="label">SETPOINT ATUAL</div>
+        <div class="value" id="setpointDisplay">7.5 MW</div>
+      </div>
+
+      <!-- Slider para ajuste fino -->
+      <div class="setpoint-slider-container">
+        <label style="display:flex;justify-content:space-between;font-size:10px;color:#81f7ff">
+          <span>0 MW</span><span>5 MW</span><span>10.5 MW</span>
+        </label>
+        <input type="range" id="setpointSlider" min="0" max="10.5" step="0.1" value="7.5" oninput="adjustSetpoint(this.value)">
+      </div>
+
+      <!-- Botões de ajuste rápido -->
+      <div class="setpoint-controls">
+        <button class="setpoint-btn decrease" onclick="adjustSetpointBy(-0.5)">▼ -0.5 MW</button>
+        <button class="setpoint-btn increase" onclick="adjustSetpointBy(+0.5)">▲ +0.5 MW</button>
+      </div>
+
+      <!-- Presets de setpoint -->
+      <div class="setpoint-presets">
+        <button class="setpoint-preset-btn" onclick="setSetpointPreset(3.0)">3.0 MW</button>
+        <button class="setpoint-preset-btn" onclick="setSetpointPreset(5.0)">5.0 MW</button>
+        <button class="setpoint-preset-btn active" id="spPreset7" onclick="setSetpointPreset(7.5)">7.5 MW</button>
+        <button class="setpoint-preset-btn" onclick="setSetpointPreset(10.0)">10.0 MW</button>
+      </div>
+    </div>
+
+    <div class="pid-panel">
+      <h4>🎛️ Parâmetros PID</h4>
+      <div class="pid-params">
+        <div class="pid-param"><label>Kp</label><input type="number" id="kp" value="0.60" step="0.01" min="0.1" max="2.0" onchange="updatePIDParams()"></div>
+        <div class="pid-param"><label>Ki</label><input type="number" id="ki" value="0.08" step="0.01" min="0.01" max="0.5" onchange="updatePIDParams()"></div>
+        <div class="pid-param"><label>Kd</label><input type="number" id="kd" value="0.03" step="0.01" min="0.01" max="0.2" onchange="updatePIDParams()"></div>
+      </div>
+      <div class="wind-limit-bar"><div class="wind-marker" id="windMarker" style="left:38%"></div></div>
+      <div style="text-align:center;font-size:10px;color:#81f7ff">Vento: <b id="windZoneIndicator">9.5</b> m/s | Zona: 4-12 m/s</div>
+      <div class="preset-buttons">
+        <button class="preset-btn optimal" onclick="applyPreset('optimal')">⭐ ÓTIMO</button>
+        <button class="preset-btn standard" onclick="applyPreset('standard')">📊 PADRÃO</button>
+        <button class="preset-btn conservative" onclick="applyPreset('conservative')">🛡️ CONSERVADOR</button>
+        <button class="preset-btn aggressive" onclick="applyPreset('aggressive')">⚡ AGRESSIVO</button>
+      </div>
+      <div class="pid-status">
+        <div class="pid-indicator pid-active"><b>Setpoint</b><span id="pidSetpoint">7.5 MW</span></div>
+        <div class="pid-indicator"><b>Erro</b><span id="pidError">0.00 MW</span></div>
+        <div class="pid-indicator"><b>Saída</b><span id="pidOutput">0.00%</span></div>
+        <div class="pid-indicator"><b>Perfil</b><span id="pidProfile">PADRÃO</span></div>
+      </div>
+    </div>
+
+    <div class="slider">
+      <label>Vento <b><span id="windValue">9.5</span> m/s</b></label>
+      <input id="windSlider" type="range" min="0" max="25" step="0.1" value="9.5" oninput="manualWind(this.value)">
+    </div>
+    <div class="slider">
+      <label>Geração manual <b><span id="manualPower">70</span>%</b></label>
+      <input id="powerSlider" type="range" min="0" max="100" value="70" oninput="manualPowerCmd(this.value)">
+    </div>
+
+    <div class="cards">
+      <div class="card"><b>Potência Total</b><div class="value"><span id="totalPower">0.00</span> MW</div></div>
+      <div class="card"><b>Rede Coletora</b><div class="value">34,5 kV</div></div>
+      <div class="card"><b>Rotação Rotor</b><div class="value"><span id="rpm">0</span> rpm</div></div>
+      <div class="card"><b>Frequência</b><div class="value"><span id="freq">60.0</span> Hz</div></div>
+    </div>
+
+    <div class="alarm" id="alarm">✅ Setpoint configurável ativo. Ajuste a potência alvo do parque.</div>
+  </aside>
+</div>
+
+<div class="charts-container">
+  <div class="chart-panel">
+    <h3>📈 Potência Estabilizada com PID</h3>
+    <div class="chart-activation-overlay" id="powerOverlay">
+      <div class="chart-activation-icon">📈</div>
+      <div class="chart-activation-title">POTÊNCIA ESTABILIZADA COM PID</div>
+      <div class="chart-activation-timer" id="powerTimer">3.0</div>
+      <div class="chart-activation-subtitle">Ativando em segundos...</div>
+      <div class="chart-activation-progress"><div class="chart-activation-fill" id="powerProgress"></div></div>
+      <div class="chart-countdown-dots" id="powerDots">
+        <div class="chart-dot" id="pdot1"></div><div class="chart-dot" id="pdot2"></div><div class="chart-dot" id="pdot3"></div>
+      </div>
+    </div>
+    <canvas id="powerChart"></canvas>
+  </div>
+  <div class="chart-panel">
+    <h3>🔄 Velocidade RPM (WTG-01/02/03)</h3>
+    <div class="chart-activation-overlay" id="speedOverlay">
+      <div class="chart-activation-icon">🔄</div>
+      <div class="chart-activation-title">VELOCIDADE RPM DOS AEROGERADORES</div>
+      <div class="chart-activation-timer" id="speedTimer">3.0</div>
+      <div class="chart-activation-subtitle">Ativando em segundos...</div>
+      <div class="chart-activation-progress"><div class="chart-activation-fill" id="speedProgress"></div></div>
+      <div class="chart-countdown-dots" id="speedDots">
+        <div class="chart-dot" id="sdot1"></div><div class="chart-dot" id="sdot2"></div><div class="chart-dot" id="sdot3"></div>
+      </div>
+    </div>
+    <canvas id="speedChart"></canvas>
+  </div>
+</div>
+
+<div class="alarm-summary chart-panel">
+  <h3>🚨 Sumário de Alarmes</h3>
+  <table class="alarm-table"><thead><tr><th>Data/Hora</th><th>Turbina</th><th>Tipo</th><th>Descrição</th><th>Status</th></tr></thead><tbody id="alarmTableBody"></tbody></table>
+</div>
+
+<section class="scada">
+  <div class="turbine-card"><h3><span class="led" id="led1"></span>WTG-01 <span class="pitch-indicator" id="pitchStatus1">NORMAL</span></h3>Potência: <b><span id="p1">0.00</span> MW</b><div class="bar"><div class="fill" id="bar1"></div></div>Pitch: <span id="pitch1">0</span>° | Vib: <span id="vib1">0</span> | Temp: <span id="temp1">0</span>°C</div>
+  <div class="turbine-card"><h3><span class="led" id="led2"></span>WTG-02 <span class="pitch-indicator" id="pitchStatus2">NORMAL</span></h3>Potência: <b><span id="p2">0.00</span> MW</b><div class="bar"><div class="fill" id="bar2"></div></div>Pitch: <span id="pitch2">0</span>° | Vib: <span id="vib2">0</span> | Temp: <span id="temp2">0</span>°C</div>
+  <div class="turbine-card"><h3><span class="led" id="led3"></span>WTG-03 <span class="pitch-indicator" id="pitchStatus3">NORMAL</span></h3>Potência: <b><span id="p3">0.00</span> MW</b><div class="bar"><div class="fill" id="bar3"></div></div>Pitch: <span id="pitch3">0</span>° | Vib: <span id="vib3">0</span> | Temp: <span id="temp3">0</span>°C</div>
+</section>
+</div>
+
+<div class="tab-content" id="tuning-tab">
+  <div style="overflow-x:auto">
+    <table class="alarm-table" style="width:100%;font-size:12px">
+      <thead><tr><th>Modo</th><th>Perfil</th><th>Kp</th><th>Ki</th><th>Kd</th><th>Setpoint</th><th>Ativação</th><th>Estabilidade</th></tr></thead>
+      <tbody>
+        <tr class="alarm-row-normal"><td><span class="badge-normal">AUTO</span></td><td>⭐ ÓTIMO</td><td style="color:#00ff88;font-weight:700">0.70</td><td style="color:#00ff88;font-weight:700">0.10</td><td style="color:#00ff88;font-weight:700">0.04</td><td>7.5 MW</td><td>3 seg</td><td>Excelente</td></tr>
+        <tr class="alarm-row-normal"><td><span class="badge-normal">AUTO</span></td><td>📊 PADRÃO</td><td style="color:#00ff88;font-weight:700">0.60</td><td style="color:#00ff88;font-weight:700">0.08</td><td style="color:#00ff88;font-weight:700">0.03</td><td>7.5 MW</td><td>3 seg</td><td>Excelente</td></tr>
+        <tr class="alarm-row-normal"><td><span class="badge-normal">AUTO</span></td><td>🛡️ CONSERVADOR</td><td style="color:#00ff88;font-weight:700">0.35</td><td style="color:#00ff88;font-weight:700">0.05</td><td style="color:#00ff88;font-weight:700">0.02</td><td>6.5 MW</td><td>3 seg</td><td>Muito Estável</td></tr>
+        <tr class="alarm-row-normal"><td><span class="badge-normal">AUTO</span></td><td>⚡ AGRESSIVO</td><td style="color:#00ff88;font-weight:700">0.90</td><td style="color:#00ff88;font-weight:700">0.15</td><td style="color:#00ff88;font-weight:700">0.06</td><td>8.0 MW</td><td>3 seg</td><td>Boa</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="footer">JDVIRTUAL – Setpoint de potência ajustável • PID Estabilizado • Gráficos em 3 segundos</div>
+
+<script>
+// ============ SISTEMA DE TABS ============
+function switchTab(tabName) {
+  document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  if(tabName === 'main') {
+    document.querySelector('.tab-btn:first-child').classList.add('active');
+    $('main-tab').classList.add('active');
+    setTimeout(() => { drawPowerChart(); drawSpeedChart(); }, 100);
+  } else {
+    document.querySelectorAll('.tab-btn')[1].classList.add('active');
+    $('tuning-tab').classList.add('active');
+  }
+}
+
+// ============ TEMPORIZADOR DE 3 SEGUNDOS ============
+const ACTIVATION_TIME = 3.0;
+let activationRemaining = ACTIVATION_TIME;
+let activationActive = true;
+let chartsActivated = false;
+
+function updateActivation(dt) {
+  if(!activationActive || chartsActivated) return;
+  activationRemaining -= dt;
+  if(activationRemaining <= 0) { activationRemaining = 0; activateAllChartsNow(); }
+  const progress = ((ACTIVATION_TIME - activationRemaining) / ACTIVATION_TIME) * 100;
+  $("activationFill").style.width = progress + "%";
+  $("activationValue").textContent = activationRemaining.toFixed(1) + "s";
+  $("powerTimer").textContent = activationRemaining.toFixed(1);
+  $("speedTimer").textContent = activationRemaining.toFixed(1);
+  $("powerProgress").style.width = progress + "%";
+  $("speedProgress").style.width = progress + "%";
+  updateAllDots(activationRemaining);
+  updateActivationPhase(activationRemaining);
+}
+
+function updateAllDots(remaining) {
+  $("pdot1").className = "chart-dot" + (remaining <= 2.0 ? " active" : "");
+  $("pdot2").className = "chart-dot" + (remaining <= 1.0 ? " active" : "");
+  $("pdot3").className = "chart-dot" + (remaining <= 0 ? " done" : "");
+  $("sdot1").className = "chart-dot" + (remaining <= 2.0 ? " active" : "");
+  $("sdot2").className = "chart-dot" + (remaining <= 1.0 ? " active" : "");
+  $("sdot3").className = "chart-dot" + (remaining <= 0 ? " done" : "");
+}
+
+function updateActivationPhase(remaining) {
+  const phase = $("activationPhase");
+  if(remaining > 2.0) { phase.textContent = "🟢 INICIANDO..."; phase.style.color = "#00ff88"; }
+  else if(remaining > 1.0) { phase.textContent = "🟡 CARREGANDO..."; phase.style.color = "#ffd84d"; }
+  else if(remaining > 0) { phase.textContent = "🟠 FINALIZANDO..."; phase.style.color = "#ff9d00"; }
+}
+
+function activateAllChartsNow() {
+  chartsActivated = true; activationActive = false;
+  $("powerOverlay").classList.add("fading");
+  $("speedOverlay").classList.add("fading");
+  setTimeout(() => { $("powerOverlay").style.display = "none"; $("speedOverlay").style.display = "none"; }, 500);
+  $("activationFill").style.width = "100%";
+  $("activationValue").textContent = "ATIVO";
+  $("activationPhase").textContent = "✅ GRÁFICOS ATIVADOS";
+  $("activationPhase").style.color = "#00ff88";
+  $("status").textContent = "MODO AUTOMÁTICO – Gráficos ativos";
+  $("alarm").textContent = "✅ Gráficos ativados! Setpoint ajustável em tempo real.";
+  $("alarm").className = "alarm";
+  addAlarm("SISTEMA", "normal", "⚡ GRÁFICOS ATIVADOS em 3 segundos", "ATIVADO");
+  updateCharts();
+}
+
+function resetActivation() {
+  activationRemaining = ACTIVATION_TIME; activationActive = true; chartsActivated = false;
+  $("powerOverlay").style.display = "flex"; $("speedOverlay").style.display = "flex";
+  $("powerOverlay").classList.remove("fading"); $("speedOverlay").classList.remove("fading");
+  $("activationFill").style.width = "0%"; $("activationValue").textContent = "3.0s";
+  $("powerTimer").textContent = "3.0"; $("speedTimer").textContent = "3.0";
+  $("powerProgress").style.width = "0%"; $("speedProgress").style.width = "0%";
+  $("activationPhase").textContent = "🟢 INICIANDO..."; $("activationPhase").style.color = "#00ff88";
+  ["pdot1","pdot2","pdot3","sdot1","sdot2","sdot3"].forEach(id => $(id).className = "chart-dot");
+}
+
+// ============ FUNÇÕES DE SETPOINT ============
+function adjustSetpoint(value) {
+  const newSP = parseFloat(value);
+  pidSetpoint = newSP;
+  pidController.setpoint = newSP;
+  pidController.reset();
+  
+  // Atualizar displays
+  $("setpointDisplay").textContent = newSP.toFixed(1) + " MW";
+  $("pidSetpoint").textContent = newSP.toFixed(1) + " MW";
+  $("setpointSlider").value = newSP;
+  
+  // Atualizar botões de preset
+  updateSetpointPresetButtons(newSP);
+  
+  addAlarm("SISTEMA", "normal", `Setpoint ajustado para ${newSP.toFixed(1)} MW`, "AJUSTE");
+}
+
+function adjustSetpointBy(delta) {
+  const currentSP = parseFloat($("setpointSlider").value);
+  const newSP = Math.max(0, Math.min(10.5, currentSP + delta));
+  adjustSetpoint(newSP);
+}
+
+function setSetpointPreset(value) {
+  adjustSetpoint(value);
+}
+
+function updateSetpointPresetButtons(currentSP) {
+  document.querySelectorAll('.setpoint-preset-btn').forEach(btn => {
+    btn.classList.remove('active');
+    const btnValue = parseFloat(btn.textContent);
+    if(Math.abs(btnValue - currentSP) < 0.1) btn.classList.add('active');
+  });
+}
+
+// ============ PRESETS ============
+const pidPresets = {
+  optimal: { kp: 0.70, ki: 0.10, kd: 0.04, setpoint: 7.5, name: 'ÓTIMO', antiWindup: 5 },
+  standard: { kp: 0.60, ki: 0.08, kd: 0.03, setpoint: 7.5, name: 'PADRÃO', antiWindup: 4 },
+  conservative: { kp: 0.35, ki: 0.05, kd: 0.02, setpoint: 6.5, name: 'CONSERVADOR', antiWindup: 3 },
+  aggressive: { kp: 0.90, ki: 0.15, kd: 0.06, setpoint: 8.0, name: 'AGRESSIVO', antiWindup: 8 }
+};
+
+let currentPreset = 'standard';
+
+function applyPreset(presetName) {
+  const preset = pidPresets[presetName];
+  if(!preset) return;
+  currentPreset = presetName;
+  pidKp = preset.kp; pidKi = preset.ki; pidKd = preset.kd; pidSetpoint = preset.setpoint;
+  pidAntiWindup = preset.antiWindup;
+  $("kp").value = pidKp; $("ki").value = pidKi; $("kd").value = pidKd;
+  pidController.kp = pidKp; pidController.ki = pidKi; pidController.kd = pidKd;
+  pidController.setpoint = pidSetpoint;
+  pidController.antiWindupLimit = pidAntiWindup;
+  pidController.reset();
+  $("setpointDisplay").textContent = pidSetpoint.toFixed(1) + " MW";
+  $("pidSetpoint").textContent = pidSetpoint.toFixed(1) + " MW";
+  $("setpointSlider").value = pidSetpoint;
+  $("pidProfile").textContent = preset.name;
+  updateSetpointPresetButtons(pidSetpoint);
+  addAlarm("SISTEMA", "normal", `Preset ${preset.name} aplicado - Setpoint: ${pidSetpoint} MW`, "SINTONIA");
+}
+
+// ============ VARIÁVEIS GLOBAIS ============
+let mode="AUTO", fault=false, wind=9.5, manualCmd=70, t=0, pidActive=true;
+const ratedMW=3.5, turbines=[1,2,3];
+let pidSetpoint=7.5, pidKp=0.60, pidKi=0.08, pidKd=0.03, pidAntiWindup=4, pidOutput=0;
+const maxDataPoints=50;
+const powerHistory=[], speedHistory={t1:[],t2:[],t3:[]}, pitchHistory=[];
+const alarmHistory=[];
+let safetyTripped=false, pitchFeathered=false;
+let currentPitch=[2.0,2.0,2.0];
+const STABILIZATION_TIME = 15.0;
+let stabilizationTimer = 0;
+let timerActive = false;
+let timerReason = "";
+
+function $(id){return document.getElementById(id)}
+
+// ============ PID ============
+class PIDController {
+  constructor(kp, ki, kd, setpoint) {
+    this.kp = kp; this.ki = ki; this.kd = kd; this.setpoint = setpoint;
+    this.integral = 0; this.prevError = 0; this.prevDerivative = 0;
+    this.output = 0; this.antiWindupLimit = 4; this.derivativeFilter = 0.1;
+  }
+  calculate(pv, dt) {
+    dt = Math.max(0.05, Math.min(0.5, dt));
+    const error = this.setpoint - pv;
+    const pTerm = this.kp * error;
+    this.integral += error * dt;
+    if(this.integral > this.antiWindupLimit) this.integral = this.antiWindupLimit;
+    if(this.integral < -this.antiWindupLimit) this.integral = -this.antiWindupLimit;
+    const iTerm = this.ki * this.integral;
+    const rawDerivative = (error - this.prevError) / dt;
+    const filteredDerivative = this.prevDerivative + (dt / (this.derivativeFilter + dt)) * (rawDerivative - this.prevDerivative);
+    this.prevDerivative = filteredDerivative;
+    const dTerm = this.kd * filteredDerivative;
+    let totalOutput = pTerm + iTerm + dTerm;
+    totalOutput = Math.max(0, Math.min(100, totalOutput));
+    if(totalOutput >= 100 && error > 0) this.integral -= error * dt * 0.5;
+    if(totalOutput <= 0 && error < 0) this.integral -= error * dt * 0.5;
+    this.output = totalOutput;
+    this.prevError = error;
+    return { output: this.output, error, integral: this.integral, derivative: filteredDerivative };
+  }
+  reset() { this.integral = 0; this.prevError = 0; this.prevDerivative = 0; this.output = 0; }
+}
+
+const pidController = new PIDController(pidKp, pidKi, pidKd, pidSetpoint);
+
+// ============ FEEDBACK ============
+function calculateFeedbackControl(currentWind) {
+  let windCorrection = 0, pitchCorrection = 0, statusMsg = "ESTÁVEL";
+  const FEEDBACK_GAIN = 0.3;
+  if(currentWind > 12.0) {
+    const excess = currentWind - 12.0;
+    windCorrection = -excess * FEEDBACK_GAIN;
+    pitchCorrection = Math.min(excess * 5.0, 40);
+    statusMsg = "REDUZINDO";
+  } else if(currentWind < 4.0 && currentWind > 1.0) {
+    const deficit = 4.0 - currentWind;
+    windCorrection = Math.min(deficit * FEEDBACK_GAIN, 2.0);
+    pitchCorrection = -deficit * 2.0;
+    statusMsg = "AUMENTANDO";
+  }
+  windCorrection = Math.max(-3.0, Math.min(3.0, windCorrection));
+  pitchCorrection = Math.max(-5.0, Math.min(30.0, pitchCorrection));
+  return { windCorrection, pitchCorrection, statusMsg };
+}
+
+function applyFeedbackControl(feedback) {
+  const smoothFactor = 0.3;
+  currentPitch = currentPitch.map(p => clamp(p + feedback.pitchCorrection * smoothFactor, 0, 60));
+  const markerPos = Math.max(0, Math.min(100, (wind / 25) * 100));
+  $("windMarker").style.left = markerPos + "%";
+  $("windZoneIndicator").textContent = wind.toFixed(1);
+}
+
+// ============ TIMER LOCAL ============
+function startStabilizationTimer(reason) {
+  if(!timerActive) {
+    timerActive = true; stabilizationTimer = STABILIZATION_TIME; timerReason = reason;
+    $("timerIndicator").classList.add("active");
+    updateStabilityIndicator("AGUARDANDO");
+  }
+}
+function stopStabilizationTimer(success) {
+  timerActive = false; stabilizationTimer = 0;
+  $("timerIndicator").classList.remove("active");
+  if(success) updateStabilityIndicator("ESTÁVEL");
+}
+function updateLocalTimer(dt) {
+  if(!timerActive) return;
+  stabilizationTimer -= dt;
+  if(stabilizationTimer <= 0) {
+    stabilizationTimer = 0;
+    if(wind >= 4.0 && wind <= 12.0) stopStabilizationTimer(true);
+    else { stopStabilizationTimer(false); executeSafetyAction("FEATHER_PITCH", "Timeout: " + timerReason); }
+  }
+  $("timerCountdown").textContent = stabilizationTimer.toFixed(1) + "s";
+  $("timerFill").style.width = (stabilizationTimer / STABILIZATION_TIME * 100) + "%";
+}
+
+// ============ SEGURANÇA ============
+function checkSafetyConditions(currentWind, totalPower) {
+  const trips = [];
+  if(currentWind > 20.0) trips.push({type:"critical", msg:"🚨 VENTO EXTREMO", action:"FEATHER_PITCH", reason:"Sobrevelocidade"});
+  else if(currentWind > 12.0 && !timerActive) startStabilizationTimer("Vento > 12 m/s");
+  else if(currentWind < 3.0 && currentWind > 0 && !timerActive) startStabilizationTimer("Vento < 4 m/s");
+  if(totalPower > ratedMW * 3 * 1.2) trips.push({type:"critical", msg:"🚨 SOBREPOTÊNCIA", action:"EMERGENCY_STOP", reason:"Potência excessiva"});
+  return trips;
+}
+function executeSafetyAction(action, reason) {
+  if(action === "FEATHER_PITCH" && !safetyTripped) {
+    safetyTripped = true; pitchFeathered = true; currentPitch = [90,90,90]; timerActive = false;
+    turbines.forEach(n => {
+      $("blade"+n).classList.add("blade-feathered");
+      $("w"+n+"state").textContent = "TRIP SAFETY"; $("led"+n).className = "led off";
+      $("pitchStatus"+n).textContent = "BANDEIRA"; $("pitchStatus"+n).className = "pitch-indicator pitch-feathered";
+    });
+    $("timerIndicator").classList.remove("active"); updateStabilityIndicator("CRÍTICO");
+    addAlarm("SISTEMA", "critical", `EMBANDEIRAMENTO: ${reason}`, "TRIP");
+  } else if(action === "EMERGENCY_STOP" && !safetyTripped) {
+    safetyTripped = true; fault = true; timerActive = false;
+    turbines.forEach(n => {
+      $("blade"+n).style.animationPlayState = "paused";
+      $("w"+n+"state").textContent = "EMERG STOP"; $("led"+n).className = "led off";
+    });
+    $("timerIndicator").classList.remove("active"); updateStabilityIndicator("CRÍTICO");
+    addAlarm("SISTEMA", "critical", `PARADA EMERGÊNCIA: ${reason}`, "EMERGENCY");
+  }
+}
+function resetSafetySystem() {
+  safetyTripped = false; pitchFeathered = false; currentPitch = [2.0,2.0,2.0];
+  timerActive = false; stabilizationTimer = 0;
+  turbines.forEach(n => {
+    $("blade"+n).classList.remove("blade-feathered");
+    $("blade"+n).style.animationPlayState = "running";
+    $("pitchStatus"+n).textContent = "NORMAL"; $("pitchStatus"+n).className = "pitch-indicator pitch-normal";
+  });
+  $("timerIndicator").classList.remove("active"); updateStabilityIndicator("ESTÁVEL");
+}
+function updateStabilityIndicator(status) {
+  const states = {
+    "ESTÁVEL": ["✅ SISTEMA ESTÁVEL", "stability-stable"],
+    "AJUSTANDO": ["⚙️ SISTEMA AJUSTANDO", "stability-adjusting"],
+    "AGUARDANDO": ["⏱️ AGUARDANDO", "stability-waiting"],
+    "CRÍTICO": ["🚨 SISTEMA CRÍTICO", "stability-critical"]
+  };
+  const s = states[status] || states["ESTÁVEL"];
+  $("stabilityIndicator").textContent = s[0];
+  $("stabilityIndicator").className = "stability-indicator " + s[1];
+}
+
+// ============ INTERFACE ============
+function updateClock(){ $("clock").textContent = new Date().toLocaleTimeString("pt-BR"); }
+setInterval(updateClock, 1000); updateClock();
+function createWindLines(){
+  const box = $("windLines");
+  for(let i = 0; i < 24; i++){
+    const s = document.createElement("span");
+    s.style.top = (40 + Math.random() * 420) + "px";
+    s.style.left = (-150 + Math.random() * 900) + "px";
+    s.style.animationDelay = (Math.random() * 2) + "s";
+    s.style.animationDuration = (1.2 + Math.random() * 2.0) + "s";
+    box.appendChild(s);
+  }
+}
+createWindLines();
+function addAlarm(turbine, type, desc, status){
+  const now = new Date();
+  alarmHistory.unshift({time: now.toLocaleString("pt-BR"), turbine, type, description: desc, status});
+  if(alarmHistory.length > 100) alarmHistory.pop();
+  updateAlarmTable();
+}
+function updateAlarmTable(){
+  $("alarmTableBody").innerHTML = alarmHistory.map(a => {
+    let rc = "alarm-row-normal", bc = "badge-normal";
+    if(a.type === "warning") { rc = "alarm-row-warning"; bc = "badge-warning"; }
+    if(a.type === "critical") { rc = "alarm-row-critical"; bc = "badge-critical"; }
+    return `<tr class="${rc}"><td>${a.time}</td><td>${a.turbine}</td><td><span class="alarm-badge ${bc}">${a.type.toUpperCase()}</span></td><td>${a.description}</td><td>${a.status}</td></tr>`;
+  }).join("");
+}
+function setAuto(){ mode = "AUTO"; pidActive = true; $("pidBtn").textContent = "PID ATIVO"; pidController.reset(); $("status").textContent = chartsActivated ? "MODO AUTOMÁTICO – Gráficos ativos" : "MODO AUTOMÁTICO"; $("alarm").textContent = "✅ Sistema automático. Setpoint: " + pidSetpoint.toFixed(1) + " MW"; $("alarm").className = "alarm"; updateStabilityIndicator("ESTÁVEL"); }
+function setManual(){ mode = "MANUAL"; $("status").textContent = "MODO MANUAL – PID com feedback"; $("alarm").textContent = "⚙️ Modo manual. Setpoint: " + pidSetpoint.toFixed(1) + " MW"; $("alarm").className = "alarm"; }
+function tripFault(){ fault = true; safetyTripped = true; timerActive = false; $("timerIndicator").classList.remove("active"); $("status").textContent = "FALHA GERAL"; $("alarm").textContent = "🚨 Falha simulada."; $("alarm").className = "alarm fault"; turbines.forEach(n => { $("w"+n+"state").textContent = "TRIP"; $("led"+n).className = "led off"; }); updateStabilityIndicator("CRÍTICO"); }
+function clearFault(){ fault = false; safetyTripped = false; timerActive = false; resetSafetySystem(); pidController.reset(); wind = 9.5; $("windSlider").value = wind; $("windValue").textContent = wind.toFixed(1); $("status").textContent = mode === "AUTO" ? "MODO AUTOMÁTICO" : "MODO MANUAL"; $("alarm").textContent = "✅ Falha corrigida."; $("alarm").className = "alarm"; updateStabilityIndicator("ESTÁVEL"); }
+function resetApp(){
+  mode = "AUTO"; fault = false; safetyTripped = false; wind = 9.5; manualCmd = 70; t = 0; pidActive = true;
+  timerActive = false; $("pidBtn").textContent = "PID ATIVO"; currentPitch = [2.0,2.0,2.0]; currentPreset = 'standard';
+  pidController.reset(); applyPreset('standard');
+  $("windSlider").value = wind; $("powerSlider").value = manualCmd;
+  $("windValue").textContent = wind.toFixed(1); $("manualPower").textContent = manualCmd.toFixed(0);
+  $("status").textContent = "RESET – Setpoint: " + pidSetpoint.toFixed(1) + " MW";
+  $("alarm").textContent = "✅ Reset geral. Gráficos em 3 segundos."; $("alarm").className = "alarm";
+  resetSafetySystem(); resetActivation(); updateStabilityIndicator("ESTÁVEL");
+  $("timerIndicator").classList.remove("active");
+  addAlarm("SISTEMA", "warning", "RESET GERAL executado", "REINICIALIZADO");
+}
+function manualWind(v){ wind = parseFloat(v); $("windValue").textContent = wind.toFixed(1); }
+function manualPowerCmd(v){ manualCmd = parseFloat(v); $("manualPower").textContent = manualCmd.toFixed(0); }
+function togglePID(){ pidActive = !pidActive; $("pidBtn").textContent = pidActive ? "PID ATIVO" : "PID INATIVO"; if(pidActive) pidController.reset(); }
+function updatePIDParams(){
+  pidKp = parseFloat($("kp").value) || 0.60; pidKi = parseFloat($("ki").value) || 0.08; pidKd = parseFloat($("kd").value) || 0.03;
+  pidKp = Math.max(0.1, Math.min(2.0, pidKp)); pidKi = Math.max(0.01, Math.min(0.5, pidKi)); pidKd = Math.max(0.01, Math.min(0.2, pidKd));
+  pidController.kp = pidKp; pidController.ki = pidKi; pidController.kd = pidKd; pidController.reset();
+  $("kp").value = pidKp; $("ki").value = pidKi; $("kd").value = pidKd;
+}
+function powerCurve(v){ if(v < 3) return 0; if(v >= 25) return 0; if(v >= 12 && v < 25) return ratedMW; return ratedMW * Math.pow((v - 3) / (12 - 3), 3); }
+function clamp(x, a, b){ return Math.max(a, Math.min(b, x)); }
+
+// ============ GRÁFICOS ============
+function drawPowerChart(){
+  const canvas = $("powerChart"); if(!canvas) return;
+  const ctx = canvas.getContext("2d"); const w = canvas.width = canvas.offsetWidth; const h = canvas.height = canvas.offsetHeight;
+  ctx.clearRect(0, 0, w, h);
+  ctx.strokeStyle = "rgba(0,255,255,0.1)"; ctx.lineWidth = 1;
+  for(let i = 0; i < 5; i++){ const y = h - (i * h / 5); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); ctx.fillStyle = "#81f7ff"; ctx.font = "10px Segoe UI"; ctx.fillText((i * 3).toFixed(0) + " MW", 5, y - 5); }
+  if(powerHistory.length < 2) return;
+  const stepX = w / (maxDataPoints - 1);
+  ctx.beginPath(); ctx.strokeStyle = "rgba(255,216,77,0.6)"; ctx.lineWidth = 2; ctx.setLineDash([8, 4]);
+  const setY = h - (pidSetpoint / (ratedMW * 3)) * h;
+  ctx.moveTo(0, setY); ctx.lineTo(w, setY); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = "#ffd84d"; ctx.font = "bold 11px Segoe UI"; ctx.fillText("Setpoint: " + pidSetpoint.toFixed(1) + " MW", w - 160, setY - 8);
+  ctx.beginPath(); ctx.moveTo(0, h);
+  powerHistory.forEach((v, i) => ctx.lineTo(i * stepX, h - (v / (ratedMW * 3)) * h));
+  ctx.lineTo((powerHistory.length - 1) * stepX, h); ctx.closePath();
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, "rgba(0,255,136,0.3)"); grad.addColorStop(1, "rgba(0,255,136,0)");
+  ctx.fillStyle = grad; ctx.fill();
+  ctx.beginPath(); ctx.strokeStyle = "#00ff88"; ctx.lineWidth = 2.5; ctx.shadowColor = "#00ff88"; ctx.shadowBlur = 10;
+  powerHistory.forEach((v, i) => { const x = i * stepX, y = h - (v / (ratedMW * 3)) * h; if(i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+  ctx.stroke(); ctx.shadowBlur = 0;
+}
+function drawSpeedChart(){
+  const canvas = $("speedChart"); if(!canvas) return;
+  const ctx = canvas.getContext("2d"); const w = canvas.width = canvas.offsetWidth; const h = canvas.height = canvas.offsetHeight;
+  ctx.clearRect(0, 0, w, h);
+  ctx.strokeStyle = "rgba(0,255,255,0.1)"; ctx.lineWidth = 1;
+  for(let i = 0; i < 5; i++){ const y = h - (i * h / 5); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); ctx.fillStyle = "#81f7ff"; ctx.font = "10px Segoe UI"; ctx.fillText((i * 10).toFixed(0) + " rpm", 5, y - 5); }
+  const colors = ["#00eaff", "#ffd84d", "#ff6b9d"];
+  const histories = [speedHistory.t1, speedHistory.t2, speedHistory.t3];
+  histories.forEach((hist, idx) => {
+    if(hist.length < 2) return;
+    const stepX = w / (maxDataPoints - 1);
+    ctx.beginPath(); ctx.moveTo(0, h);
+    hist.forEach((v, i) => ctx.lineTo(i * stepX, h - (v / 30) * h));
+    ctx.lineTo((hist.length - 1) * stepX, h); ctx.closePath();
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, colors[idx].replace(")", ",0.15)")); grad.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = grad; ctx.fill();
+    ctx.beginPath(); ctx.strokeStyle = colors[idx]; ctx.lineWidth = 2; ctx.shadowColor = colors[idx]; ctx.shadowBlur = 6;
+    hist.forEach((v, i) => { const x = i * stepX, y = h - (v / 30) * h; if(i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+    ctx.stroke(); ctx.shadowBlur = 0;
+  });
+  ctx.fillStyle = "#fff"; ctx.font = "11px Segoe UI";
+  ctx.fillText("WTG-01", w - 100, 20); ctx.fillStyle = "#00eaff"; ctx.fillRect(w - 120, 12, 12, 12);
+  ctx.fillText("WTG-02", w - 100, 40); ctx.fillStyle = "#ffd84d"; ctx.fillRect(w - 120, 32, 12, 12);
+  ctx.fillText("WTG-03", w - 100, 60); ctx.fillStyle = "#ff6b9d"; ctx.fillRect(w - 120, 52, 12, 12);
+}
+function updateCharts(){ drawPowerChart(); drawSpeedChart(); }
+
+// ============ LOOP PRINCIPAL ============
+function update(){
+  t += 0.05; const dt = 0.1;
+  updateActivation(dt);
+  updateLocalTimer(dt);
+  if(mode === "AUTO" && !fault && !safetyTripped && !timerActive){
+    let rawWind = 9.5 + 2.4 * Math.sin(t / 2) + 0.8 * Math.sin(t * 1.7);
+    if(pidActive) { const fb = calculateFeedbackControl(rawWind); rawWind += fb.windCorrection * 0.15; rawWind = clamp(rawWind, 3.0, 13.5); }
+    wind = rawWind; $("windSlider").value = wind;
+  } else if(mode === "AUTO" && timerActive) {
+    let rawWind = wind;
+    if(timerReason.includes("acima")) rawWind -= 0.3 * dt; else if(timerReason.includes("abaixo")) rawWind += 0.3 * dt;
+    rawWind = clamp(rawWind, 2.5, 14.0); wind = rawWind; $("windSlider").value = wind;
+    if(wind >= 4.0 && wind <= 12.0) stopStabilizationTimer(true);
+  }
+  $("windValue").textContent = wind.toFixed(1);
+  let total = 0;
+  let basePower = (fault || safetyTripped) ? 0 : powerCurve(wind);
+  if(mode === "MANUAL" && !fault && !safetyTripped) basePower *= manualCmd / 100;
+  if(pidActive && !fault && !safetyTripped && wind >= 3 && wind < 25) {
+    const pidResult = pidController.calculate(total, dt);
+    pidOutput = pidResult.output;
+    const feedback = calculateFeedbackControl(wind); applyFeedbackControl(feedback);
+    const pidPitchAdjust = (pidOutput / 100) * 15;
+    const totalPitchAdjust = pidPitchAdjust + feedback.pitchCorrection * 0.3;
+    currentPitch = currentPitch.map(p => clamp(p + totalPitchAdjust * 0.03, 0, 60));
+    const correctionFactor = 1 - (pidOutput / 300); basePower *= correctionFactor;
+    $("pidError").textContent = pidResult.error.toFixed(2) + " MW";
+    $("pidOutput").textContent = pidOutput.toFixed(2) + "%";
+    if(Math.abs(pidResult.error) < 0.5 && !timerActive) updateStabilityIndicator("ESTÁVEL");
+    else if(!timerActive) updateStabilityIndicator("AJUSTANDO");
+  }
+  let baseRPM = (fault || safetyTripped) ? 0 : clamp(wind * 2.2, 0, 28);
+  $("rpm").textContent = baseRPM.toFixed(0);
+  $("freq").textContent = (fault || safetyTripped) ? "0.0" : "60.0";
+  let animDur = (fault || safetyTripped) ? 999 : clamp(4.2 - (wind / 7), 0.45, 5);
+  turbines.forEach((n, idx) => {
+    const variation = 1 + (idx - 1) * 0.025 + 0.015 * Math.sin(t + idx);
+    const p = basePower * variation; total += p;
+    const turbineRpm = baseRPM * variation;
+    $("p" + n).textContent = p.toFixed(2);
+    $("bar" + n).style.width = clamp((p / ratedMW) * 100, 0, 100) + "%";
+    $("pitch" + n).textContent = currentPitch[idx].toFixed(1);
+    $("vib" + n).textContent = (fault || safetyTripped) ? "0.00" : (1.0 + wind * 0.08 + idx * 0.04).toFixed(2);
+    $("temp" + n).textContent = (fault || safetyTripped) ? "25.0" : (42 + p * 7 + idx).toFixed(1);
+    $("blade" + n).style.animationDuration = animDur + "s";
+    $("blade" + n).style.animationPlayState = (fault || safetyTripped) ? "paused" : "running";
+    if(safetyTripped) { $("w"+n+"state").textContent="TRIP SAFETY"; $("led"+n).className="led off"; }
+    else if(fault) { $("w"+n+"state").textContent="TRIP"; $("led"+n).className="led off"; }
+    else if(timerActive) { $("w"+n+"state").textContent="AGUARDANDO"; $("led"+n).className="led waiting"; }
+    else { $("w"+n+"state").textContent="OPERANDO"; $("led"+n).className="led"; }
+    if(pitchFeathered) { $("pitchStatus"+n).textContent="BANDEIRA"; $("pitchStatus"+n).className="pitch-indicator pitch-feathered"; }
+    else if(timerActive) { $("pitchStatus"+n).textContent="AGUARDANDO"; $("pitchStatus"+n).className="pitch-indicator pitch-waiting"; }
+    else if(currentPitch[idx]>5) { $("pitchStatus"+n).textContent="AJUSTANDO"; $("pitchStatus"+n).className="pitch-indicator pitch-adjusting"; }
+    else { $("pitchStatus"+n).textContent="NORMAL"; $("pitchStatus"+n).className="pitch-indicator pitch-normal"; }
+    speedHistory["t"+n].push(turbineRpm);
+    if(speedHistory["t"+n].length > maxDataPoints) speedHistory["t"+n].shift();
+  });
+  powerHistory.push(total); if(powerHistory.length > maxDataPoints) powerHistory.shift();
+  pitchHistory.push(currentPitch[0]); if(pitchHistory.length > maxDataPoints) pitchHistory.shift();
+  $("totalPower").textContent = total.toFixed(2);
+  const safetyConditions = checkSafetyConditions(wind, total);
+  if(safetyConditions.length > 0 && !safetyTripped && !fault) {
+    safetyConditions.forEach(cond => { $("alarm").textContent = cond.msg; $("alarm").className = "alarm fault"; executeSafetyAction(cond.action, cond.reason); });
+  }
+  if(!fault && !safetyTripped && !timerActive) {
+    if(!chartsActivated) { $("alarm").textContent = "✅ Gráficos em " + activationRemaining.toFixed(1) + "s... Setpoint: " + pidSetpoint.toFixed(1) + " MW"; $("alarm").className = "alarm"; }
+    else if(wind < 3.5) { $("alarm").textContent = "⚠️ Vento muito baixo."; $("alarm").className = "alarm fault"; }
+    else if(wind > 13) { $("alarm").textContent = "⚠️ Vento crítico."; $("alarm").className = "alarm fault"; }
+    else { $("alarm").textContent = "✅ Zona segura. Setpoint: " + pidSetpoint.toFixed(1) + " MW | Perfil: " + pidPresets[currentPreset].name; $("alarm").className = "alarm"; }
+  }
+  updateCharts();
+}
+
+// ============ INICIALIZAÇÃO ============
+window.addEventListener('resize', updateCharts);
+applyPreset('standard');
+addAlarm("WTG-01", "normal", "Aerogerador sincronizado", "OK");
+addAlarm("WTG-02", "normal", "Aerogerador sincronizado", "OK");
+addAlarm("WTG-03", "normal", "Aerogerador sincronizado", "OK");
+addAlarm("SISTEMA", "normal", "Setpoint inicial: 7.5 MW - Ajustável via slider/botões", "CONFIG");
+addAlarm("SISTEMA", "normal", "Gráficos ativados em 3 segundos", "OK");
+setInterval(update, 100);
+</script>
+</body>
+</html>
